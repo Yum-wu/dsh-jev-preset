@@ -120,7 +120,8 @@ const presetIds = presetRows.map((p) => p?.config?.id)
 //   (`Unknown agent preset: <id>`)。本包必须同时暴露这两个,一个都不能少。
 //   实测存量(2026-10-19,~/.dsh/storages/session_projcache/sessions/,1868 份投影):
 //     agentPreset 有值 1802 = jev 738 + standard 988 + ptc 48 + cordis 21 + liangshen 4
-//                         + jev-executor 3;另有 66 份根本不带 agentPreset 键(合计 1868)。
+//                         + jev-executor 3;另 **58 份没有 agentPreset 键**,再加 **8 份键存在
+//     但 val 为 null** ⇒ 66 份没有有效值(1802+58+8=1868,2026-10-19 用审计脚本逐格复核)。
 //     **yum / yum-executor 命中 0** —— 一次改名都没留下任何存量,改名纯属自找。
 //   「这 3 条 jev-executor 是不是可丢弃的子代理子会话」——不能按"带 subagent 行"判:
 //     该键在 1868 份里 646 份都有 mode(continuable 578 / one-shot 68),父会话照样带,
