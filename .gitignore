@@ -43,3 +43,6 @@ docs/orchestration-benchmark.json
 # 红队复算遗留目录(Round 17 起):整树副本,含 pristine/lab/audit.py/mutate.py。
 # 只忽略、不删除 —— 删除涉 R15 红线,需用户批准。
 tmp_jev_path1/
+
+# graphify knowledge-graph output (local, generated on demand)
+graphify-out/

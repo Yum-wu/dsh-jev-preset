@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * dsh-jev-preset 端到端冒烟测试
+ * dsh-yum-preset 端到端冒烟测试
  *
  * 验证 JEV 预设已在运行中的 DSH 里成功注册、可被 roster 读取、且可无缝切换。
  * 独立运行,零依赖(只用 node: 内置模块 + 全局 fetch)。

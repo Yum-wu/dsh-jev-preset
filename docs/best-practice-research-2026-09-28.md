@@ -1,6 +1,6 @@
 # JEV 模式结论汇总与第三方验证指南(2026-09-28)
 
-> **本文用途**:汇总截至 2026-09-28 关于 `dsh-jev-preset` 的**全部结论**,
+> **本文用途**:汇总截至 2026-09-28 关于 `dsh-yum-preset` 的**全部结论**,
 > 供**独立会话/第三方复核**。每条结论标注:
 > **证据强度**、**验证命令**、**当前状态**。
 >
@@ -17,7 +17,7 @@
 ## 零、快速复核入口(5 分钟)
 
 ```powershell
-cd plugins/dsh-jev-preset
+cd plugins/dsh-yum-preset
 
 # 1. 静态契约(应全绿)
 node validate.mjs                  # 期望 exit 0,末行"静态校验全部通过"
@@ -40,7 +40,7 @@ node tools/audit-subagent-settlement.mjs --limit 20
 node tools/audit-subagent-cost.mjs --limit 20
 ```
 
-**CI 复核**:<https://github.com/Yum-wu/dsh-jev-preset/actions>
+**CI 复核**:<https://github.com/Yum-wu/dsh-yum-preset/actions>
 最新提交 `07a9f17`,CI 状态 = success(ubuntu/windows × node 20/22 四矩阵)。
 
 ---
@@ -58,7 +58,7 @@ node tools/audit-subagent-cost.mjs --limit 20
 
 **复核命令**(⚠️ 必须显式指定 UTF-8,Windows Python 默认按 GBK 读会报 `UnicodeDecodeError`):
 ```powershell
-cd plugins/dsh-jev-preset
+cd plugins/dsh-yum-preset
 python -c "import json,io; d=json.load(io.open('benchmarks/benchmark-results.json',encoding='utf-8')); print(d['path2_attack_hit_rate'], d['path3_pass_at_k_rate'], d['consensus_rate_3_of_3'], d['path1_avg_convergence_ms'])"
 # 期望输出: None None None None(全部为 null,且各带 *_note 说明)
 ```
@@ -78,7 +78,7 @@ python -c "import json,io; d=json.load(io.open('benchmarks/benchmark-results.jso
 
 **复核命令**:
 ```powershell
-cd plugins/dsh-jev-preset
+cd plugins/dsh-yum-preset
 Select-String -Path cordis.patch.yml -Pattern 'CircuitBreaker|RoleRegistry|断路器|角色互斥'
 # 期望:无输出(空)
 Select-String -Path tests/*.mjs -Pattern 'class JevCircuitBreaker|class JevRoleRegistry'
@@ -239,7 +239,7 @@ CI 无法用 diff 守卫生成物漂移。
 
 **复核命令**:
 ```powershell
-cd plugins/dsh-jev-preset
+cd plugins/dsh-yum-preset
 python benchmarks/run_stress_matrix.py
 Copy-Item benchmarks/benchmark-results.json $env:TEMP\r1.json
 python benchmarks/run_stress_matrix.py
@@ -339,7 +339,7 @@ python benchmarks/run_stress_matrix.py
 
 | 项 | 值 |
 |---|---|
-| 仓库 | <https://github.com/Yum-wu/dsh-jev-preset>(Public) |
+| 仓库 | <https://github.com/Yum-wu/dsh-yum-preset>(Public) |
 | 最新提交 | `07a9f17` fix(jev): 诚信更正死代码防线 + 三源调研驱动的实质优化 |
 | CI | success(ubuntu/windows × node 20/22) |
 | 版本 | `package.json` version `1.1.0` |
@@ -347,7 +347,7 @@ python benchmarks/run_stress_matrix.py
 ### 5.2 文件清单(供复核)
 
 ```
-plugins/dsh-jev-preset/
+plugins/dsh-yum-preset/
 ├── cordis.patch.yml                    # 预设本体(persona + 17 个插件行)
 ├── package.json                        # bundle 清单,零依赖
 ├── validate.mjs / validate-official.mjs # 静态 + 官方路径验证器

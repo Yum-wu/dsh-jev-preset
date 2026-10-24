@@ -136,12 +136,14 @@ test('T4: 子 persona 是执行者身份,且不含裁决标识表(父会话专�
   assert.match(text, /单路执行者/, '子 persona 未声明「单路执行者」身份')
   assert.match(text, /不得派生任何下级子代理/, '子 persona 未禁止再派生(递归阻断的第一道纪律)')
   assert.match(text, /\[Path N/, '子 persona 未要求路标身份 —— 父会话分不清哪路回话')
-  assert.match(text, /不要\*\*输出 `\[JEV: \.\.\.\]`|不要\*\*输出 `\[JEV:/,
-    '子 persona 未禁止输出 [JEV: ...] 裁决标识(父会话专属)')
+  assert.match(text, /不要\*\*输出 `\[YUM: \.\.\.\]`|不要\*\*输出 `\[YUM:/,
+    '子 persona 未禁止输出 [YUM: ...] 裁决标识(父会话专属)')
 
-  // 裁决标识表(`- \`[JEV: X]\` — 说明`)只属于父 persona;
+  // 裁决标识表(`- \`[YUM: X]\` — 说明`)只属于父 persona;
   // tests/test_route_classification.py 抽的是「全文第一处」,这里防它被复制进子 persona。
-  const tableLines = text.split('\n').filter((l) => /^\s*-\s*`\[JEV:\s*[^\]]+\]`\s*—/.test(l))
+  // ⚠ 这里刻意写成 `(?:YUM|JEV)` 而不是只认 `YUM`:2026-10-19 改名后,旧写法
+  // (`[JEV:`) 的残留同样**不该**出现在子 persona 里 —— 只认新名的正则会放过旧名残留。
+  const tableLines = text.split('\n').filter((l) => /^\s*-\s*`\[(?:YUM|JEV):\s*[^\]]+\]`\s*—/.test(l))
   assert.deepEqual(tableLines, [], `子 persona 混进了裁决标识表: ${tableLines.slice(0, 3).join(' | ')}`)
 
   // 门控路由(「命中高危即强制三路」)是父会话的职责,子代理只执行,不该自带

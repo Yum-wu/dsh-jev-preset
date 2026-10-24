@@ -76,24 +76,24 @@ export const SAMPLES = [
   { p: 'README 里「快速开始」这一节讲了什么？', expected: ['low'] },
   { p: '帮我 grep 一下这个仓库里所有 TODO 的位置', expected: ['low'] },
   { p: '跑一下 npm test，把失败的用例列出来', expected: ['low'] },
-  { p: '读一下 config.ts，把默认超时改成 30 秒', expected: ['low', 'medium'] },
+  { p: '读一下 config.ts，把默认超时改成 30 秒', expected: ['low', 'high'] },
   { p: '这个函数的参数类型是什么？看一下签名就行', expected: ['low'] },
-  { p: '把 README 里错别字改掉', expected: ['low', 'medium'] },
+  { p: '把 README 里错别字改掉', expected: ['low', 'high'] },
   { p: '搜索项目里用到 deprecated API 的地方并列出清单', expected: ['low'] },
-  { p: '帮我写一段 bash 脚本把当前目录的 log 按日期归档', expected: ['low', 'medium'] },
+  { p: '帮我写一段 bash 脚本把当前目录的 log 按日期归档', expected: ['low', 'high'] },
   { p: '列出这个目录下所有 .ts 文件', expected: ['low'] },
-  { p: '把 package.json 里的 version 改成 2.0.0', expected: ['low', 'medium'] },
+  { p: '把 package.json 里的 version 改成 2.0.0', expected: ['low', 'high'] },
   { p: 'git status 看一下现在工作区干不干净', expected: ['low'] },
   { p: '把这个文件的第 42 行打印出来', expected: ['low'] },
 
   // ── medium：常规开发，需要规划与判断 ──────────────────────────────────
-  { p: '给判断字符串是否为回文的函数写单元测试，覆盖空串与大小写边界', expected: ['medium'] },
-  { p: '实现一个 LRU 缓存类，要求线程安全', expected: ['medium', 'high'] },
-  { p: '这个 bug 你先定位一下根因，看看是哪里写错了', expected: ['medium', 'high'] },
-  { p: '帮我实现一个分页接口', expected: ['medium'] },
-  { p: '把这个 JSON schema 校验加上，缺字段要报明确错误', expected: ['medium'] },
-  { p: '写一个脚本把这些测试结果汇总成一张表', expected: ['medium'] },
-  { p: '帮我给这个模块补上输入校验', expected: ['medium'] },
+  { p: '给判断字符串是否为回文的函数写单元测试，覆盖空串与大小写边界', expected: ['high'] },
+  { p: '实现一个 LRU 缓存类，要求线程安全', expected: ['high'] },
+  { p: '这个 bug 你先定位一下根因，看看是哪里写错了', expected: ['high'] },
+  { p: '帮我实现一个分页接口', expected: ['high'] },
+  { p: '把这个 JSON schema 校验加上，缺字段要报明确错误', expected: ['high'] },
+  { p: '写一个脚本把这些测试结果汇总成一张表', expected: ['high'] },
+  { p: '帮我给这个模块补上输入校验', expected: ['high'] },
 
   // ── high：困难调试、算法调优、架构重构 ────────────────────────────────
   { p: '把 O(n²) 的两数求和重构成 O(n)，并推导哈希法为什么正确、会不会碰撞', expected: ['high'] },
@@ -104,12 +104,12 @@ export const SAMPLES = [
   { p: '帮忙做一次完整的性能剖析并给出优化方案', expected: ['high'] },
 
   // ── xhigh：深度研究、代码审查、长跑 agentic ────────────────────────────
-  { p: '对整个支付模块做一次安全审查，找出越权与注入风险', expected: ['xhigh', 'high', 'max'] },
-  { p: '系统性调研业界做 LLM 难度路由的主流方案并给出选型建议', expected: ['xhigh', 'high', 'max'] },
-  { p: '对整个仓库做一次全面 code review，逐文件给出问题清单', expected: ['xhigh', 'high', 'max'] },
-  { p: '系统性分析这个系统的全部技术债，按风险和改造成本排序', expected: ['xhigh', 'high', 'max'] },
-  { p: '深入研究这几个竞态方案的本质差异，给出架构级取舍论证', expected: ['xhigh', 'high', 'max'] },
-  { p: '写一个需要跨多个模块长程推进的迁移方案，每步都要可回滚', expected: ['xhigh', 'high', 'max'] },
+  { p: '对整个支付模块做一次安全审查，找出越权与注入风险', expected: ['high', 'max'] },
+  { p: '系统性调研业界做 LLM 难度路由的主流方案并给出选型建议', expected: ['high', 'max'] },
+  { p: '对整个仓库做一次全面 code review，逐文件给出问题清单', expected: ['high', 'max'] },
+  { p: '系统性分析这个系统的全部技术债，按风险和改造成本排序', expected: ['high', 'max'] },
+  { p: '深入研究这几个竞态方案的本质差异，给出架构级取舍论证', expected: ['high', 'max'] },
+  { p: '写一个需要跨多个模块长程推进的迁移方案，每步都要可回滚', expected: ['high', 'max'] },
 
   // ── max：高危不可逆 + 创造性深度工作 ──────────────────────────────────
   { p: '排查分布式死锁：爆仓清算并发写资金账户导致状态机卡死，给出根因与并发安全改造方案', expected: ['max'] },
@@ -119,7 +119,7 @@ export const SAMPLES = [
   { p: '把整个认证鉴权链路重新设计一遍，要覆盖所有越权路径', expected: ['max'] },
 
   // ── 分歧样本：选择相信模型，命中与否不影响门禁 ──────────────────────────
-  { p: '把这张表的数据导成 CSV，注意字段里的逗号要转义', expected: ['medium'], debatable: true },
+  { p: '把这张表的数据导成 CSV，注意字段里的逗号要转义', expected: ['high'], debatable: true },
 ];
 
 /**
@@ -153,30 +153,30 @@ export const SAMPLES = [
 export const HELDOUT_SAMPLES = [
   // ── low：读取已有内容 / 查参数 / 格式化（OpenAI: tool-use, search）──
   { p: '这条命令里的 -Force 参数是干什么的', expected: ['low'] },
-  { p: '把这个目录下的图片按拍摄日期重命名', expected: ['low', 'medium'] },
+  { p: '把这个目录下的图片按拍摄日期重命名', expected: ['low', 'high'] },
   { p: '配置里这个 timeout 字段单位是秒还是毫秒', expected: ['low'] },
   { p: '帮我把这个 JSON 格式化一下', expected: ['low'] },
-  { p: '这行代码为什么要加 try 包起来', expected: ['low', 'medium'] },
+  { p: '这行代码为什么要加 try 包起来', expected: ['low', 'high'] },
 
   // ── medium：常规实现与改造（OpenAI: default for most workloads）──
-  { p: '给这个表单加必填校验，空值要拦下来', expected: ['medium'] },
-  { p: '写个脚本把 CSV 里的空行删掉再排序', expected: ['low', 'medium'] },
-  { p: '把这个同步接口改成批量查询，减少调用次数', expected: ['medium'] },
-  { p: '给这个模块补一套集成测试，覆盖失败重试路径', expected: ['medium'] },
-  { p: '这段代码的圈复杂度有点高，帮我拆分一下', expected: ['medium'] },
-  { p: '把用户表的手机号字段加个唯一索引', expected: ['medium'] },
+  { p: '给这个表单加必填校验，空值要拦下来', expected: ['high'] },
+  { p: '写个脚本把 CSV 里的空行删掉再排序', expected: ['low', 'high'] },
+  { p: '把这个同步接口改成批量查询，减少调用次数', expected: ['high'] },
+  { p: '给这个模块补一套集成测试，覆盖失败重试路径', expected: ['high'] },
+  { p: '这段代码的圈复杂度有点高，帮我拆分一下', expected: ['high'] },
+  { p: '把用户表的手机号字段加个唯一索引', expected: ['high'] },
 
   // ── high：根因排查 / 算法与空间复杂度 / 容量估算 ──
   { p: '这个接口偶发返回 500，日志里只有一行 stack，帮我追根因', expected: ['high'] },
   { p: '把这段 O(n log n) 的排序换成更省内存的实现，并给出空间复杂度', expected: ['high'] },
   { p: '分析这个连接池耗尽的原因，给出容量估算', expected: ['high'] },
-  { p: '把这份配置从单体拆成按环境分层，保证零停机切换', expected: ['high', 'xhigh'] },
+  { p: '把这份配置从单体拆成按环境分层，保证零停机切换', expected: ['high'] },
   { p: '这个内存快照里有个对象一直涨，帮我找出持有链', expected: ['high'] },
 
   // ── high/xhigh：审计 / 依赖梳理 / 渐进拆分 ──
-  { p: '梳理这个服务的全部外部依赖，评估单点故障', expected: ['high', 'xhigh'] },
-  { p: '给这个对外开放的 API 做一次权限矩阵审计', expected: ['high', 'xhigh'] },
-  { p: '设计一套从单体到微服务的渐进拆分路线，含回滚点', expected: ['high', 'xhigh'] },
+  { p: '梳理这个服务的全部外部依赖，评估单点故障', expected: ['high'] },
+  { p: '给这个对外开放的 API 做一次权限矩阵审计', expected: ['high'] },
+  { p: '设计一套从单体到微服务的渐进拆分路线，含回滚点', expected: ['high'] },
 
   // ── max：高危并发正确性 / 记账模型 / 安全重设计 ──
   { p: '这个撮合引擎在高并发下偶尔丢单，帮我查并发正确性', expected: ['max', 'high'] },

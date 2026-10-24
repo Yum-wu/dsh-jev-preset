@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { ANTI_INJECTION_PREFIX, queryJevReasoningEffort } from '../lib/jev-client.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-// 插件仓根 = <repo>/plugins/dsh-jev-preset，Python 侧在 <repo>/tools/jev_suite/
+// 插件仓根 = <repo>/plugins/dsh-yum-preset，Python 侧在 <repo>/tools/jev_suite/
 const PY_CLIENT = join(HERE, '..', '..', '..', 'tools', 'jev_suite', 'core', 'client.py');
 
 //: Python `client.py:51` 的原文（含结尾那个空格）。

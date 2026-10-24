@@ -87,7 +87,7 @@ async function rpc(origin, cookie, endpoint, args = {}) {
 }
 
 // ⚠️ 旧模板（2026-09-28 已弃用，作为失败教训留底，正文已移入
-// plugins/dsh-jev-preset/docs/legacy-goal-prompt.md）。要点：经 session/prompt
+// plugins/dsh-yum-preset/docs/legacy-goal-prompt.md）。要点：经 session/prompt
 // 下发 → 模型自行 create_goal 概括 → 丢失时长与举证约束 → roundsStarted=0。
 
 async function main() {

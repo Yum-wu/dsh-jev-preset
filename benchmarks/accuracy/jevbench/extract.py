@@ -8,7 +8,7 @@ _FENCE = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.S | re.I)
 # 原正则只认半角 `[JEV: X]`,这些变体一律抽成 None,而 None 默认按**单路**算 ——
 # 等于把「跑了三路」记成「单路」,虚报交叉验证,比漏报更危险。
 # 故:括号与冒号全半角通吃,标签大小写不敏感。
-_ROUTE = re.compile(r"[\[【]\s*jev\s*[:：]\s*([^\]】]+?)\s*[\]】]", re.I)
+_ROUTE = re.compile(r"[\[【]\s*(?:yum|jev)\s*[:：]\s*([^\]】]+?)\s*[\]】]", re.I)
 
 
 def extract_answer(text: str):

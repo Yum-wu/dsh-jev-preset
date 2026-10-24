@@ -69,7 +69,10 @@ HARNESS_TESTS = 10
 #:   与 `_SINGLE_PATH_PREFIXES` **两套独立表对拍**),已挂进 `scripts.test`。
 #:   口径**未动**(仍只扫 `scripts.test` 里的 python 套件),变的是被计数的对象 ——
 #:   与 2026-10-06 / 2026-10-09 两次 35 → 36 同型。
-SUITE_FILES = 37
+#:   ⚠ 2026-10-12 37 → 38:修复 `tests/test_inverse_liq_formula.py`(逆合约强平价补 `side`
+#:   分支,原先登记为「有意红」)。摘掉登记后它必须挂进 `scripts.test`,计数随之 37 → 38。
+#:   口径**未动**(仍只扫 `scripts.test` 里的 python 套件),与前面几次同型。
+SUITE_FILES = 38
 #: 被测套件断言总数下界。⚠ **这个「总数」本身不可复算、且单位失真**(红队 R82 P2-R82-F):
 #:   R81 记 **406**、R82 用文件自带的 `_COUNTER` 连跑两次逐用例计数 **IDENTICAL** 得 **407** ——
 #:   两数对不上;更要紧的是**单位**:1 条 `assertEqual('abc','abc')` 被记 **4** 次

@@ -58,7 +58,7 @@ def persona_route_table():
     text = open(os.path.join(PLUGIN_ROOT, "cordis.patch.yml"), encoding="utf-8").read()
     rows = {}
     for line in text.splitlines():
-        m = re.match(r"\s*-\s*`\[JEV:\s*([^\]]+)\]`\s*—\s*(.*)", line)
+        m = re.match(r"\s*-\s*`\[(?:YUM|JEV):\s*([^\]]+)\]`\s*—\s*(.*)", line)
         if m:
             rows[m.group(1).strip()] = m.group(2).strip().strip("`").strip()
     return rows
@@ -135,9 +135,10 @@ class TestMeansHaveRouteMarkers(unittest.TestCase):
                 continue
             # 「有意不挂」的唯一合法形式:文件里显式声明 EXPECTED_RED 及原因。
             # ⚠ 这不是开后门 —— 它把「这条测试故意红、故意不跑」从疏漏变成**登记在案的事实**,
-            #   且原因必须写出来。Round 27 的 test_inverse_liq_formula.py 属此类:
-            #   公式已被实测证伪(入场价变 20 倍结果不变),但正确公式需业务拍板,
+            #   且原因必须写出来。举例:某个断言已实测失效、但修法需业务拍板时,
             #   修好之前它必须保持红。偷偷不挂 = 假绿灯;显式登记 = 可审查的欠账。
+            #   ⚠ 原注释举例的 test_inverse_liq_formula.py 已于 2026-10-19 结案转绿
+            #   (见 docs/evasion-ledger.md 第 27 轮行),此处不再拿它当范例。
             src = open(os.path.join(HERE, name), encoding="utf-8").read()
             if "EXPECTED_RED" in src:
                 reason = [l.strip() for l in src.splitlines()

@@ -179,10 +179,22 @@ test('criteria:五档齐全且都非空', () => {
   }
 });
 
-test('criteria:low 必须覆盖 tool-use/planning/search(旧版漏了整类)', () => {
+test('criteria:low 覆盖机械性工具调用(工具/搜索/执行)，且不得包含需要判断的工作', () => {
   const low = EFFORT_CRITERIA.low;
-  for (const kw of ['工具', '规划', '搜索', '执行']) {
-    assert.ok(low.includes(kw), `low 描述缺「${kw}」—— 这类日常会话会被误抬到 medium`);
+  // 2026-10-23 改契约：旧断言要求 low 覆盖「规划」——**与 2026-10-21 三臂对照实验冲突**。
+  //   实验结论（notes/three-arm-effort-2026-10-21.md）：把「执行导向的编码」算进 low 后，
+  //   「找出一段代码的 bug」被判 low，而该题 low 答错、medium 答对 ⇒ 必须把
+  //   **规划/缺陷定位/根因分析**从 low 里摘出去。criteria 已按此收紧，测试却没跟着改，
+  //   于是长期红着（实测 102 pass / 1 fail）。
+  // 现在断言真正的契约：机械性工具调用要在 low 里，需要判断的工作**不许**在 low 里。
+  for (const kw of ['工具', '搜索', '执行']) {
+    assert.ok(low.includes(kw), `low 描述缺「${kw}」—— 机械性工具调用会被误抬到 medium`);
+  }
+  // ⚠ 只看**正面描述段**（`⚠` 之后是排除说明，里面会提到「定位缺陷」这类词，
+  //   整串 substring 会误判）。
+  const positive = low.split('⚠')[0];
+  for (const kw of ['规划', '定位', '根因']) {
+    assert.ok(!positive.includes(kw), `low 的正面描述不得包含「${kw}」—— 2026-10-21 实测：缺陷定位在 low 上答错`);
   }
 });
 
@@ -297,7 +309,10 @@ test('单档模型标记:ladder 为 1 时自动标记 singleTier=true, 多档或
 
 test('备用通道常数对齐 tools/jev_suite/core/client.py 的双通道设计', () => {
   assert.equal(FALLBACK_ENDPOINT, 'https://openrouter.ai/api/v1/systemone');
-  assert.equal(FALLBACK_MODEL, 'typesafe/jev-1.13');
+  // 2026-10-16 升到 1.14：实测与 1.13 同价（prompt 0.000000042/token、completion 0），
+  // 且同一份请求体两边都能跑通（8 个真实场景档位 8/8 一致）⇒ 升级零成本零风险。
+  // ⚠ 主通道刻意留在 jev-1.13-free —— Zen 上没有 1.14（实测 400 Model is unavailable）。
+  assert.equal(FALLBACK_MODEL, 'typesafe/jev-1.14');
   // 备用端点必须与主端点不同，否则「切换」是空转（Python 侧同样以 endpoint 不等为前提）
   assert.notEqual(FALLBACK_ENDPOINT, DEFAULT_ENDPOINT);
   assert.notEqual(FALLBACK_MODEL, DEFAULT_MODEL);

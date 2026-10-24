@@ -98,7 +98,7 @@ EXIT=1
 persona §五 从「给裸相对路径」改为「先定位再执行」(`cordis.patch.yml` 105–113):
 
 ```
-定位:`$JEV = (Resolve-Path "$env:USERPROFILE\.dsh\profiles\*\node_modules\dsh-jev-preset\packages\assertions\python\jev_assertions\cli.py" -ErrorAction SilentlyContinue | Select-Object -First 1); if (-not $JEV) { $JEV = (Get-ChildItem -Path . -Recurse -Directory -Filter jev_assertions | Select-Object -First 1).FullName + "\cli.py" }`
+定位:`$JEV = (Resolve-Path "$env:USERPROFILE\.dsh\profiles\*\node_modules\dsh-yum-preset\packages\assertions\python\jev_assertions\cli.py" -ErrorAction SilentlyContinue | Select-Object -First 1); if (-not $JEV) { $JEV = (Get-ChildItem -Path . -Recurse -Directory -Filter jev_assertions | Select-Object -First 1).FullName + "\cli.py" }`
 执行:`python $JEV --func <断言名> --args "<json参数>"`
 ```
 
@@ -145,7 +145,7 @@ T3 初版判据是「文本中不得出现 `packages/assertions`」,**过宽**:p
 加固过程中我自己踩了两个坑,都记在这里:
 
 1. **改用 `Get-ChildItem "$env:USERPROFILE\.dsh\profiles" -Recurse` 会返回 0 条** ——
-   PowerShell 的 `Get-ChildItem -Recurse` **默认不跟随 junction**,而 `dsh-jev-preset` 正是
+   PowerShell 的 `Get-ChildItem -Recurse` **默认不跟随 junction**,而 `dsh-yum-preset` 正是
    以 junction 形式挂在 `profiles\web\node_modules\` 下。主路径必须用 `Resolve-Path` 的 glob
    (它解析路径字符串,不遍历目录树)。这条已写进 persona 注释,免得下一个 agent 重蹈。
 2. 测试的 `extractRecipe` 会先对 `undefined` 调 `.replace`,抛 TypeError 而非预期的断言消息 ——
@@ -190,7 +190,7 @@ EXIT=0
 | 反证 | 修复 | 自验方式 |
 |---|---|---|
 | T5 空壳 | `materialize(extractRecipe(...))` 补上;并加断言「执行行不得残留占位符」;再加一条 `/断言库未找到/` 匹配,防止 ParserError 顶包 | 变体3(删守卫)实跑 → `tests 8 / pass 7 / fail 1`,红在 `✖ A1-T5` |
-| T7 缺失(fallback 盲区) | 新增 **T7**:静态断言主定位行必须含 `.dsh/profiles/*/node_modules/dsh-jev-preset` glob 形态 | 变体2(定位改相对)实跑 → `tests 8 / pass 7 / fail 1` |
+| T7 缺失(fallback 盲区) | 新增 **T7**:静态断言主定位行必须含 `.dsh/profiles/*/node_modules/dsh-yum-preset` glob 形态 | 变体2(定位改相对)实跑 → `tests 8 / pass 7 / fail 1` |
 | T3 正则漏检 9/15 | 正则改为「任意解释器形态(`python.exe`/`py`/`python3.12`/`$py`/`pwsh`)+ 任意相对前缀(`./`/`../`/`.\`)+ 可选引号」 | 15 种写法静态覆盖 |
 
 另修:`materialize` 的 `--args\s+.*$` 贪婪匹配(红队 40ce7816 次要发现 4)→ 改为非贪婪 + 引号感知。
@@ -3755,37 +3755,39 @@ EXIT_INSUFFICIENT = 3 # 样本不足,判定不可用(需补条目/多跑几轮)
 重复行已删。现在真实状态:`exit=3`(样本不足)、`scored=2`,Round 24 不再计分。
 **这是诚实结果** —— 我原先「过了门」这件事本身有一半是重复行撑出来的。
 
-### 5. `inverse_liq_price` 公式证伪(诊断完成,待业务拍板)
+### 5. `inverse_liq_price`:Round 27 结论已**部分推翻**(2026-10-19 结案)
 
-判分侧**完全没有** `inverse_liq` 题型(全仓 grep 0 命中),故它从未被任何题面消费。
+> ⚠ 本节原写「公式已证伪、待业务拍板」。Round 49 查两源官方文档后**推翻了这个结论的一半**,
+> 下面保留原始观测值(它们是真的),但结论已改写。
 
-实测参数敏感性:
+**原始观测(仍然成立)**:`b=10000, c=5, fv=1, mmr=0.01` 时,`entry_price` 从 25000 到 d 500000
+(20 倍),`P_liq` 一位数字都没变。
 
-```
-基准 e=50000        -> P_liq = 0.00050500
-  entry_price= 25000 -> 0.0005050000  (相对基准 -0.000%)
-  entry_price=100000 -> 0.0005050000  (相对基准 +0.000%)
-  entry_price=500000 -> 0.0005050000  (相对基准 +0.000%)
-```
+**当时的误判**:由此判定「公式把入场价忽略了」。
 
-**入场价放大 20 倍,强平价一位数字都没变。** 而按反向合约做空的物理推导
-(持仓币数 `n=c*fv/e`,亏损 `= n*(P-e)/e`,令其吃光保证金 `b`):
+**Round 49 复核定案**:
 
-```
-b=10000 c=5 fv=1 e=50000:  推导 5000000050000.0000 | lib 0.0005050000 | 比值 9.901e+15
-b=10000 c=5 fv=1 e=100000: 推导 20000000100000.0000 | lib 0.0005050000 | 比值 3.960e+16
-b=1     c=5 fv=1 e=50000:  推导    500050000.0000 | lib 5.0494950505  | 比值 9.903e+07
-```
+- 原式 `(c*fv*(1+mmr))/(b + c*fv/e)` 正是 **OKX / Binance 官方文档中「币本位·逐仓·多头」**的
+  强平价闭式解 —— 它**从来是对的**。
+- 真正错的是 `margin.py` 第 54 行 docstring 把它标成「**空头**」,并且**空头分支从未实现**。
+  Round 27 拿多头公式去对拍空头推导,自然差 10¹⁵ 倍且方向相反。
+- 「入场价 ×20 结果不变」在**过度抵押多头**下是**物理正确**的:该 fixture 用 `b=10000 coin`
+  扛 5 USD 名义,超抵押约 1e8 倍,这种仓位本来永不强平,`P_liq → N(1+mmr)/b` 与入场价无关。
+  **是 fixture 退化,不是公式坏。**
 
-不仅量级差 10¹⁵ 倍,**方向也是反的**(做空亏损需价格上涨才强平,lib 给的是远小于入场价)。
+**修法(已落地)**:新增 `inverse_liq_price(..., side="long", fee_rate=...)` 双分支:
 
-**A/B 方案(待拍板,本轮不擅自改)**:
+- 多头:`P = N*(1+mmr+fee)/(b + N/e)`
+- 空头:`P = N*(1-mmr-fee)/(N/e - b)`,当 `N/e <= b`(保证金已覆盖全部名义)时**数学上永不强平**,
+  抛 `ValueError` 而不是返回一个假数。
 
-- **A(我推荐)**:`P_liq = e * (c*fv + b) / (c*fv - b)`,仅当 `c*fv > b`,否则「永不强平」。
-  理由:这是反向合约的标准形式,且能让 `e` 成为乘数而非分母里的可忽略项。
-- **B(保守)**:`P_liq = e + b*e^2/(c*fv)`,即我上面用的推导式。与 A 的差别只在
-  `c*fv` 的量纲处理(名义 vs 持仓币数),取决于 `face_val` 的语义。
-- 不确定项:方向(空头/多头)、`mmr` 的位置、`balance_coin` 是否为币本位保证金。
+**当初拟的 A/B 方案作废**:
+
+- A `e*(c*fv+b)/(c*fv-b)` —— 把 USD 与 coin 直接相加,**量纲不成立**。
+- B `e + b*e²/(c*fv)` —— 用了线性近似 `n*(P-e)/e`,而币本位真实盈亏是 `N*(1/e - 1/P)`。
+
+**未覆盖(边界写在 docstring 里,没有偷偷改语义)**:阶梯速算扣除数 `cum`(只适用档位 1)、
+全仓模式(Binance 公式里的 `TMM1/UPNL1` 项)。
 
 ### 6. 「已知红测试」的显式登记(不偷偷不挂)
 
@@ -8764,7 +8766,7 @@ NameError: name '_RE_NODE_SKIP' is not defined
 ### §10 复现命令
 
 ```powershell
-cd plugins/dsh-jev-preset
+cd plugins/dsh-yum-preset
 python -X utf8 -B tests/test_no_silent_skips.py     # Ran 10 tests, OK
 python -X utf8 -B tests/test_appendix_status_table.py   # Ran 13 tests, OK
 python -X utf8 -B tools/g_check.py                  # G1–G4 全过(30 套件,skipped 0)
@@ -8891,7 +8893,7 @@ B 部分字节级还原;C 部分**产品侧端到端**。
 跑真 `npm test`:
 
 ```
-npm test 真实输出 = '> dsh-jev-preset@1.1.0 test\n> echo ok\n\no'   exit=0
+npm test 真实输出 = '> dsh-yum-preset@1.1.0 test\n> echo ok\n\no'   exit=0
 形状 = 套件 0 / 期望 31 / 声明 0 · 结论行 0 · skipped 0
 ★ 旧判据 `ok = rc==0 and skipped==0`  →  ok = True   ← 被骗了
 ★ 新判据(+形状)                     →  ok = False   ← 挡住了

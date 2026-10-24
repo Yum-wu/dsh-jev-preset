@@ -1,7 +1,7 @@
 // A1:persona(§五)给出的断言 CLI 路径在**默认会话 cwd**(仓库根)下必须可执行。
 //
 // 缺陷背景:persona 原文写死相对路径 `packages/assertions/python/jev_assertions/cli.py`,
-// 该路径只在 `plugins/dsh-jev-preset/` 下成立;而默认会话 cwd 是仓库根,
+// 该路径只在 `plugins/dsh-yum-preset/` 下成立;而默认会话 cwd 是仓库根,
 // 实测 `can't open file '...\\DeepSeekHarness\\packages\\...': [Errno 2]` exit 2。
 //
 // 本测试不检查「文本长什么样」,而是**真跑**从 persona 文本里解析出的命令 ——
@@ -170,13 +170,13 @@ test('A1-T7: 主定位路径必须是 profile glob,不能被 fallback 掩盖成�
   const resolveRaw = persona.split('\n').map((l) => l.trim())
     .find((l) => /\$JEV\s*=.*Resolve-Path/.test(l))
   assert.ok(resolveRaw, '找不到主定位行')
-  assert.match(resolveRaw, /\.dsh[\\/]profiles[\\/]\*[\\/]node_modules[\\/]dsh-jev-preset/,
+  assert.match(resolveRaw, /\.dsh[\\/]profiles[\\/]\*[\\/]node_modules[\\/]dsh-yum-preset/,
     `主定位行必须用 profile junction 的 glob,当前: ${resolveRaw}`)
 })
 
 test('A1 辅证: 断言库经 profile junction 也可解析(换路不掉链)', () => {
   const junction = path.join(process.env.USERPROFILE ?? '', '.dsh', 'profiles', 'web',
-    'node_modules', 'dsh-jev-preset', 'packages', 'assertions', 'python', 'jev_assertions', 'cli.py')
+    'node_modules', 'dsh-yum-preset', 'packages', 'assertions', 'python', 'jev_assertions', 'cli.py')
   let resolved
   try {
     resolved = execFileSync('pwsh', ['-NoProfile', '-Command',

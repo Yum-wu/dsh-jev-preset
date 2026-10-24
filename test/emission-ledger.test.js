@@ -1,5 +1,5 @@
 // 发射台账（emissionLedger）单元测试
-//   node --test plugins/dsh-jev-preset/test/*.test.js
+//   node --test plugins/dsh-yum-preset/test/*.test.js
 //
 // 不 mock 模块：给 `apply()` 一个最小假 ctx，捕获它注册的**真实**监听器，
 // 再按 dsh-tools 的调用形状（waterfall: (exec, result, next)）驱动它们。

@@ -17,7 +17,12 @@ import {
   decideReasoningEffort,
   decideReasoningEffortAsync,
 } from '../lib/auto-reasoning.js';
-import { queryJevReasoningEffort } from '../lib/jev-client.js';
+import {
+  queryJevReasoningEffort,
+  getLastFailure,
+  __resetLastFailure,
+  classifyFailure,
+} from '../lib/jev-client.js';
 
 const LADDER = ['low', 'medium', 'high'];
 
@@ -119,8 +124,32 @@ async function withStubSystemOne(bodyFn, fn) {
   }
 }
 
-// ── D3:投影层不得吐出哨兵 ──────────────────────────────────────────────────
+/** 起一个本地假 SystemOne(不出网)，固定返回指定 HTTP 状态码与响应体。 */
+async function withStatusSystemOne(status, body, fn) {
+  const server = http.createServer((req, res) => {
+    req.on('data', () => {});
+    req.on('end', () => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(typeof body === 'string' ? body : JSON.stringify(body));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
 
+  const savedEnv = process.env.NODE_ENV;
+  const savedDisable = process.env.DISABLE_JEV_REMOTE;
+  delete process.env.NODE_ENV;
+  delete process.env.DISABLE_JEV_REMOTE;
+  try {
+    return await fn({ endpoint: `http://127.0.0.1:${port}/v1/systemone` });
+  } finally {
+    if (savedEnv !== undefined) process.env.NODE_ENV = savedEnv;
+    if (savedDisable !== undefined) process.env.DISABLE_JEV_REMOTE = savedDisable;
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+// ── D3:投影层不得吐出哨兵 ──────────────────────────────────────────────────
 test('[D3] projectEffortOntoLadder 任何输入都不得吐出哨兵 auto', () => {
   // 修复前:projectEffortOntoLadder(8, ['off','auto']).target === 'auto'
   //   —— 插值分支把阶梯里任意元素原样吐出,包括哨兵。
@@ -294,6 +323,78 @@ test('[D5] 决策链路抛异常时留痕,不再与「没开远程」逐字相�
   }
 });
 
+// ── D10:失败必须分得清「限流 / 凭据 / 上游挂 / 网络」 ────────────────────────
+
+test('[D10] classifyFailure 把四类失败分开,处置不同不能混成一个 null', () => {
+  assert.equal(classifyFailure(429), 'rate_limited');
+  assert.equal(classifyFailure(401), 'auth');
+  assert.equal(classifyFailure(403), 'auth');
+  assert.equal(classifyFailure(500), 'upstream_error');
+  assert.equal(classifyFailure(503), 'upstream_error');
+  assert.equal(classifyFailure(404), 'not_found');
+  assert.equal(classifyFailure(418), 'http_418');
+});
+
+test('[D10] 429 不再静默:状态码与错误体都留痕,但返回契约不变', async () => {
+  // 修复前:`if (!resp.ok) return null` —— 429 与「本来没开远程」在调用方看来逐字相同。
+  // 2026-10-16 实测 Zen 免费档常年 429(FreeUsageLimitError),这条路命中率不低。
+  await withStatusSystemOne(
+    429,
+    { type: 'error', error: { type: 'FreeUsageLimitError', message: 'Rate limit exceeded.' } },
+    async ({ endpoint }) => {
+      __resetLastFailure();
+      const res = await queryJevReasoningEffort('列一下仓库里都有哪些插件目录', {
+        endpoint,
+        fallbackEndpoint: '',
+      });
+      assert.equal(res, null, '全通道失败仍返回 null —— 调用方按「回落」处理,契约不变');
+
+      const failure = getLastFailure();
+      assert.ok(failure, '失败必须留下诊断');
+      assert.equal(failure.kind, 'rate_limited');
+      assert.equal(failure.status, 429);
+      assert.ok(
+        String(failure.message).includes('FreeUsageLimitError'),
+        `错误体要带上,实得 ${failure.message}`,
+      );
+    },
+  );
+});
+
+test('[D10] 429 时决策对象显式标「远程不可用」,不再与「没开远程」逐字相同', async () => {
+  await withStatusSystemOne(
+    429,
+    { type: 'error', error: { type: 'FreeUsageLimitError', message: 'Rate limit exceeded.' } },
+    async ({ endpoint }) => {
+      const decision = await decideReasoningEffortAsync('实现一个分页组件', LADDER, {
+        endpoint,
+        fallbackEndpoint: '',
+      });
+      assert.equal(decision.source, 'jev-unavailable-rule');
+      assert.ok(decision.reason.includes('jev_rate_limited'), `reason 实得 ${decision.reason}`);
+      assert.ok(
+        String(decision.backend).startsWith('rate_limited:429@'),
+        `backend 实得 ${decision.backend}`,
+      );
+      assert.ok(LADDER.includes(decision.matchedEffort), '仍要给出合法档位');
+    },
+  );
+});
+
+test('[D10] 成功一次后不再残留失败诊断(诊断属于「本次调用」)', async () => {
+  await withStubSystemOne(
+    () => ({ model: 'stub', answers: { effort: { type: 'choice', choice: 'low', confidence: 0.8 } } }),
+    async ({ endpoint }) => {
+      __resetLastFailure();
+      await queryJevReasoningEffort('把 README 里的命令全跑一遍看看', {
+        endpoint,
+        fallbackEndpoint: '',
+      });
+      assert.equal(getLastFailure(), null, '成功调用不得留下上一次的失败记录');
+    },
+  );
+});
+
 // ── D9:发射台账不得退化成共享常量 ──────────────────────────────────────────
 
 test('[D9] 拿不到会话 id 时不计数 —— 记到共享常量上会跨轮永久累积', async () => {
@@ -440,4 +541,58 @@ test('[D12] alwaysTakeOver=true 也不得把哨兵漏给宿主', async () => {
   const returned = await fireRequest(harness, 'P3', { model: 'm', reasoningEffort: AUTO_EFFORT_SENTINEL });
   assert.notEqual(returned.reasoningEffort, AUTO_EFFORT_SENTINEL);
   assert.ok(LADDER.includes(returned.reasoningEffort));
+});
+
+// 2026-10-23 Round 253：跨层重建不许静默丢字段。
+// 事故：auto-reasoning.js 的决策对象里有 backend（判档走主通道还是备用通道），
+// 但 createAutoEffortDecision() 手写字段白名单时漏了它 ⇒ 客户端拿不到、胶囊无法标注
+// 「·备用」，而 /api 里也看不出这条决策是谁答的。这类「白名单漏字段」不会报错，只会静默消失。
+test('[D9] backend 字段必须穿过 createAutoEffortDecision（跨层重建不许丢字段）', async () => {
+  const { createAutoEffortDecision } = await import('../lib/index.js');
+  const d = createAutoEffortDecision({
+    sessionId: 's1', effort: 'low', score: 2, reason: 'r', source: 'jev-model',
+    backend: 'jev-model-fallback', model: 'm', ladder: ['low', 'high', 'max'], via: 'echo',
+  });
+  assert.equal(d.backend, 'jev-model-fallback', 'backend 被工厂函数丢掉了');
+  const d2 = createAutoEffortDecision({ sessionId: 's2', effort: 'low' });
+  assert.equal(d2.backend, null, '没传 backend 时必须是 null（不许 undefined）');
+});
+
+// ── D13:429 冷却必须可观测（Round 257） ──────────────────────────────────
+// 背景：`primarySkipped` / `primaryCooldownMs` 在 jev-client 里就有，但被
+// createAutoEffortDecision 的白名单挡住（和 backend 完全同一个坑，L93）。
+// 结果：UI 上「备用通道答的」与「主通道被冷却跳过」长得一样，排障时分不清。
+test('[D13] 冷却字段必须穿过 createAutoEffortDecision（primarySkipped / primaryCooldownMs）', async () => {
+  const { createAutoEffortDecision } = await import('../lib/index.js');
+  const d = createAutoEffortDecision({
+    sessionId: 's1', effort: 'low', score: 2, reason: 'r', source: 'jev-model',
+    backend: 'jev-model-fallback', primarySkipped: true, primaryCooldownMs: 42000,
+    model: 'm', ladder: ['low', 'high', 'max'], via: 'echo',
+  });
+  assert.equal(d.primarySkipped, true, 'primarySkipped 被工厂函数丢掉了');
+  assert.equal(d.primaryCooldownMs, 42000, 'primaryCooldownMs 被工厂函数丢掉了');
+
+  const d2 = createAutoEffortDecision({ sessionId: 's2', effort: 'low' });
+  assert.equal(d2.primarySkipped, false, '没传时必须是布尔 false（不许 undefined —— 客户端按 === true 判断）');
+  assert.equal(d2.primaryCooldownMs, 0, '没传时必须是数字 0（不许 null，客户端要拿去做除法）');
+
+  // 脏输入不许把 UI 弄坏：字符串数字要能转成数字，NaN 要落成 0
+  const d3 = createAutoEffortDecision({ sessionId: 's3', primaryCooldownMs: 'abc' });
+  assert.equal(d3.primaryCooldownMs, 0, 'NaN 必须落成 0');
+  const d4 = createAutoEffortDecision({ sessionId: 's4', primaryCooldownMs: '1500' });
+  assert.equal(d4.primaryCooldownMs, 1500, '字符串数字必须转成数字');
+});
+
+test('[D13] 冷却标记与备用标记分开：`·冷却` 只在跳过主通道时出现', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  // 客户端必须读这两个字段（否则工厂透传了也没人用）
+  assert.ok(/setPrimarySkipped\(d\.primarySkipped === true\)/.test(src),
+    'client.js 必须读 d.primarySkipped');
+  assert.ok(/setCooldownMs\(Number\(d\.primaryCooldownMs\)/.test(src),
+    'client.js 必须读 d.primaryCooldownMs');
+  // 标记必须**分开**：把 ·冷却 混进 fbMark 会让「谁答的」与「为什么没打主通道」再次混为一谈
+  assert.ok(/const coolMark = primarySkipped \? '·冷却' : ''/.test(src),
+    'coolMark 必须独立于 fbMark');
+  assert.ok(/\$\{fbMark\}\$\{coolMark\}/.test(src), '标签里必须同时出现备用标记与冷却标记');
 });

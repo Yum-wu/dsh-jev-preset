@@ -13,7 +13,7 @@
 ## 一、提示词正文(逐字复制进 `/goal`)
 
 ```
-目标:把 dsh-jev-preset(JEV 自适应交叉验证预设)从「断言优先」推进到「可自我验证、可被第三方复算」的工程状态。
+目标:把 dsh-yum-preset(JEV 自适应交叉验证预设)从「断言优先」推进到「可自我验证、可被第三方复算」的工程状态。
 仍未完成前严禁 complete;Round < 20 前禁止调用 update_goal(complete)。
 
 【为什么是这个目标】
@@ -25,7 +25,7 @@
 
 【本目标的缺陷清单在哪儿】
 本提示词只是正文。附录 A(实锤缺陷 A1–A10)、附录 B(度量缺口 B1–B6)、附录 C(闭环缺口 C1–C5)
-全部在本文件 `plugins/dsh-jev-preset/docs/goal-prompt-self-optimize-20261001.md` 的第二至第四节,
+全部在本文件 `plugins/dsh-yum-preset/docs/goal-prompt-self-optimize-20261001.md` 的第二至第四节,
 含每条缺陷的实测命令与输出、严重度、以及取舍说明。每轮开始前先读它,以它为准,不要凭记忆复述编号。
 
 【只认这两类证据,其余一律视为未完成】
@@ -59,7 +59,7 @@ R15 严禁删除文件/目录/git 历史、修改 .env/密钥/CI 配置、git pu
  Step 5 独立验证(必须换路):用 subagent 派生 1 路「红队复算者」,
         只给它原始输入与你的修复产物路径,不告诉它结论;要求它独立复算并给出反证或确认。
         —— 这一路是防 R12/R13 的唯一手段,不得省略、不得由本会话自评替代。
- Step 6 记账:在 plugins/dsh-jev-preset/docs/ 下追加本轮记录(日期/缺陷/命令/输出/红队结论/是否修复)。
+ Step 6 记账:在 plugins/dsh-yum-preset/docs/ 下追加本轮记录(日期/缺陷/命令/输出/红队结论/是否修复)。
 
 【每 5 轮的全量回归(不得跳过)】
  G1 npm test(插件内)与 npm test(仓库根)全绿;
@@ -97,7 +97,7 @@ R15 严禁删除文件/目录/git 历史、修改 .env/密钥/CI 配置、git pu
 
 | 编号 | 缺陷 | 实测证据(命令 → 输出) | 严重度 |
 |---|---|---|---|
-| **A1** | persona §五 给的断言 CLI 是**相对路径**;默认会话 cwd 是仓库根,该路径不存在 | 在 `DeepSeekHarness\` 跑 `python packages/assertions/python/jev_assertions/cli.py --func tick_floor --args '{...}'` → `can't open file '...\DeepSeekHarness\packages\assertions\...\cli.py': [Errno 2]`;换到 `plugins\dsh-jev-preset\` 才 `{"status":"pass"}` | 高 |
+| **A1** | persona §五 给的断言 CLI 是**相对路径**;默认会话 cwd 是仓库根,该路径不存在 | 在 `DeepSeekHarness\` 跑 `python packages/assertions/python/jev_assertions/cli.py --func tick_floor --args '{...}'` → `can't open file '...\DeepSeekHarness\packages\assertions\...\cli.py': [Errno 2]`;换到 `plugins\dsh-yum-preset\` 才 `{"status":"pass"}` | 高 |
 | **A2** | 退出码语义不全:实测 **pass=0 / fail=1 / error=2**,persona 与 README 只写 "exit 0 / exit 1",未定义 2(缺参/坏 JSON/未知断言名)的处置 | `--args 'not-json'` → exit 2;`--args '{"raw_price":1}'` → `Parameter mismatch` exit 2 | 高 |
 | **A3** | `[JEV: 断言不适用]` 定义为「已转 ② 三路或换模型」,但判分代码把它归为**单路** | `is_three_path('断言不适用') = False`(`jevbench/extract.py:31`) | 中 |
 | **A4** | `[JEV: 单路未验证]` 是明确的**单路降级**,却被归为**三路** | `is_three_path('单路未验证') = True` | 中 |

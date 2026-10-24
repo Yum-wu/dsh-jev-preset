@@ -29,7 +29,7 @@ test('Loader 合成与 Schemastery 配置契约', () => {
     assert.ok(allowed.has(k), `未知配置键: ${k}`)
   }
 
-  assert.equal(cfg.id, 'jev')
+  assert.equal(cfg.id, 'yum')
   assert.equal(cfg.order, 5)
   assert.ok(typeof cfg.name === 'string' && cfg.name.length > 0)
   assert.ok(typeof cfg.description === 'string' && cfg.description.length > 0)

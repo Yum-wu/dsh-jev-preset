@@ -37,7 +37,7 @@ def persona_route_table():
     text = open(os.path.join(PLUGIN_ROOT, "cordis.patch.yml"), encoding="utf-8").read()
     rows = {}
     for line in text.splitlines():
-        m = re.match(r"\s*-\s*`\[JEV:\s*([^\]]+)\]`\s*—\s*(.*)", line)
+        m = re.match(r"\s*-\s*`\[(?:YUM|JEV):\s*([^\]]+)\]`\s*—\s*(.*)", line)
         if m:
             rows[m.group(1).strip()] = m.group(2).strip().strip("`").strip()
     return rows

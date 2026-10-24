@@ -95,7 +95,7 @@ sections.push(`# JEV 三路隔离实战留档（2026-09-28）`)
 sections.push([
   '> **自动归档**：直接解压 `~/.dsh/sessions/--C-Users-Yum--/<id>/session.v4.jsonl.zstd`，未经人工改写。',
   '>',
-  '> **场景**：给 JEV 预设（`plugins/dsh-jev-preset/`）一条命中「量化指标推导 + 资金风控」两条强制三路条件的高危任务：',
+  '> **场景**：给 JEV 预设（`plugins/dsh-yum-preset/`）一条命中「量化指标推导 + 资金风控」两条强制三路条件的高危任务：',
   '> 本金 100000、单笔风险预算 2%、止损 3.5%、现价 42.7，求最大仓位 / 名义敞口 / 止损亏损。',
   '>',
   `> **结果**：主会话 + ${CHILDREN.length} 个子会话（provider=spawn，parent 均指向主会话），最终裁决 \`[JEV: 2/3 Majority Consensus]\`。`,
