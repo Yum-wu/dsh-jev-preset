@@ -28,7 +28,7 @@ const LADDER = ['low', 'medium', 'high'];
 
 // ── 夹具 ────────────────────────────────────────────────────────────────────
 
-function makeCtx() {
+function makeCtx(ladder = LADDER) {
   const handlers = [];
   const routes = new Map();
   const logs = [];
@@ -41,7 +41,7 @@ function makeCtx() {
       warn: (line) => logs.push(['warn', String(line)]),
     },
     llm: {
-      resolveModelInfo: async () => ({ reasoning: { efforts: LADDER.map((id) => ({ id })) } }),
+      resolveModelInfo: async () => ({ reasoning: { efforts: ladder.map((id) => ({ id })) } }),
     },
     connection: {
       fetch: {
@@ -595,4 +595,43 @@ test('[D13] 冷却标记与备用标记分开：`·冷却` 只在跳过主通道
   assert.ok(/const coolMark = primarySkipped \? '·冷却' : ''/.test(src),
     'coolMark 必须独立于 fbMark');
   assert.ok(/\$\{fbMark\}\$\{coolMark\}/.test(src), '标签里必须同时出现备用标记与冷却标记');
+});
+
+test('R471b: 短指令继承有界（窗口 3 / 只对 <=20 字 / 只升到 5 分），长 prompt 与跨会话都不受影响', async () => {
+  const harness = makeCtx(['low', 'medium', 'high', 'max']);
+  apply(harness.ctx, { alwaysTakeOver: true });
+
+  // 会话 1：复杂任务 -> max
+  fireNewUserMessage(harness, 'S_R471B_1', '排查分布式并发死锁资金问题并重构');
+  const r1 = await fireRequest(harness, 'S_R471B_1', { model: 'm', reasoningEffort: AUTO_EFFORT_SENTINEL });
+  assert.equal(r1.reasoningEffort, 'max', 'S_R471B_1 首轮复杂任务应判 max');
+
+  // 会话 1：紧跟的短指令 -> 继承 max（他说的「都批」「做吧」就是这一类）
+  fireNewUserMessage(harness, 'S_R471B_1', '好的继续');
+  const r2 = await fireRequest(harness, 'S_R471B_1', { model: 'm', reasoningEffort: AUTO_EFFORT_SENTINEL });
+  assert.equal(r2.reasoningEffort, 'max', '复杂任务之后的短指令必须继承 max');
+
+  // 会话 2：全新会话的短指令 -> low（不许跨会话串味）
+  fireNewUserMessage(harness, 'S_R471B_2', '好的继续');
+  const r3 = await fireRequest(harness, 'S_R471B_2', { model: 'm', reasoningEffort: AUTO_EFFORT_SENTINEL });
+  assert.equal(r3.reasoningEffort, 'low', 'S_R471B_2 首次短指令应为 low，不跨会话串味');
+
+  // 会话 1：窗口只有 3 条，滑出之后短指令必须降回 low（这就是「有界」与「无界 rollingMax」的分界）
+  fireNewUserMessage(harness, 'S_R471B_1', '嗯');
+  await fireRequest(harness, 'S_R471B_1', { model: 'm', reasoningEffort: AUTO_EFFORT_SENTINEL });
+  fireNewUserMessage(harness, 'S_R471B_1', '嗯');
+  await fireRequest(harness, 'S_R471B_1', { model: 'm', reasoningEffort: AUTO_EFFORT_SENTINEL });
+  fireNewUserMessage(harness, 'S_R471B_1', '嗯');
+  await fireRequest(harness, 'S_R471B_1', { model: 'm', reasoningEffort: AUTO_EFFORT_SENTINEL });
+  fireNewUserMessage(harness, 'S_R471B_1', '嗯');
+  const r4 = await fireRequest(harness, 'S_R471B_1', { model: 'm', reasoningEffort: AUTO_EFFORT_SENTINEL });
+  assert.equal(r4.reasoningEffort, 'low', '窗口滑出后短指令必须降回 low —— 否则又变成无界粘性');
+
+  // 静态守卫：这两段代码一旦被加回来，max 占比会立刻失真（拼上下文 96.0% / 无界粘性 99.2%）
+  const { readFileSync: readSync } = await import('node:fs');
+  const libSrc = readSync(new URL('../lib/index.js', import.meta.url), 'utf8');
+  assert.ok(!/recentContext\.join\(/.test(libSrc), '打分输入不许拼接历史 prompt（长度驱动打分器会被撑爆）');
+  assert.ok(!/sessionRollingMax/.test(libSrc), '不许保留只增不减的会话粘性状态');
+  assert.ok(/INHERIT_MAX_LEN = 20/.test(libSrc) && /INHERIT_LOOKBACK = 3/.test(libSrc) && /INHERIT_FLOOR = 5/.test(libSrc),
+    '短指令继承的三个参数必须显式成常量（窗口/长度/地板分，任何一个被暗改都会让分布漂移）');
 });

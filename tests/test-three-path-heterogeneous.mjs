@@ -119,9 +119,12 @@ test('A9-T2: persona 写明「不配 agentOptions」是有意的(否则会被当
 
 test('A9-T3: tool-subagent 不钉死单个模型,且开启单次覆盖', () => {
   const cfg = subagentConfig()
-  assert.equal(cfg.modelSelectionSettings, true,
-    'modelSelectionSettings 必须为 true,否则单次调用的 provider/model 覆盖会抛 '
-    + '"child model selection is disabled for this tool instance"')
+  assert.equal(cfg.modelSelection, true,
+    'modelSelection 必须为 true,否则单次调用的 provider/model 覆盖会抛 '
+    + '"child model selection is disabled for this tool instance"'
+    + '（⚠ 0.2.1-rc.3 叫 modelSelectionSettings,0.2.2-rc.1 起改叫 modelSelection）')
+  assert.equal(cfg.modelSelectionSettings, undefined,
+    '不许同时写旧名 modelSelectionSettings:运行时只读 modelSelection,写旧名不报错但覆盖静默失效')
   assert.equal(cfg.model, undefined,
     'tool-subagent 不得钉死 model:单个静态 model 会让三路**全部**变成同一个模型,'
     + '把同模型三路从「意外」变成「设计」')
@@ -135,13 +138,25 @@ test('A9-T3: tool-subagent 不钉死单个模型,且开启单次覆盖', () => {
 test('A9-T4: 运行时确实支持单次覆盖(persona 不能承诺代码做不到的事)', () => {
   // 直接读本机 DSH 运行时的实现 —— 证明「单次覆盖」不是空头承诺。
   // 若这段断言失败,说明 persona 的 T1/T2 要求指向了不存在的能力(即新的 A1)。
+  // ⚠ 2026-11-12 订正:字段名随运行时变 —— 0.2.1-rc.3 是 modelSelectionSettings,
+  //   0.2.2-rc.1 起是 modelSelection。判据不能写死名字,否则切运行时就假红(实测)。
+  //   判据改成「取运行时 schema 里那个 boolean 开关的真实名字,再看配置用的是不是它」。
   const p = `${RUNTIME}/@deepseek-ai/dsh-tool-subagent/lib/index.js`
   assert.ok(existsSync(p), `找不到 subagent 工具实现:${p}`)
   const src = readFileSync(p, 'utf8')
-  assert.match(src, /modelSelectionSettings/,
-    '运行时 schema 里没有 modelSelectionSettings —— persona 关于单次覆盖的要求无依据')
+  const nameMatch = src.match(/modelSelection(?:Settings)?\s*:\s*z\.boolean\(\)/)
+  assert.ok(nameMatch,
+    '运行时 schema 里找不到 modelSelection/modelSelectionSettings 这个 boolean 开关 —— '
+    + 'persona 关于单次覆盖的要求无依据')
+  const runtimeField = nameMatch[0].split(':')[0].trim()
+  assert.equal(subagentConfig()[runtimeField], true,
+    `配置里必须用运行时**当前**的字段名 ${runtimeField}:true;`
+    + '写另一个名字不会报错(schemastery 保留未知键),但单次覆盖会静默失效')
+  const otherField = runtimeField === 'modelSelection' ? 'modelSelectionSettings' : 'modelSelection'
+  assert.equal(subagentConfig()[otherField], undefined,
+    `配置不许同时留旧名 ${otherField}:两套名字并存会让「到底哪个生效」无法自证`)
   assert.match(src, /requestedAgentOptions/,
     '运行时没有 requestedAgentOptions 合并逻辑 —— 单次覆盖机制不存在或已改名,判据需重估')
   assert.match(src, /child model selection is disabled/,
-    '未找到「单次覆盖被禁用」的报错文案 —— modelSelectionSettings 的作用需重新核实')
+    '未找到「单次覆盖被禁用」的报错文案 —— modelSelection 的作用需重新核实')
 })

@@ -44,10 +44,11 @@ const base = [
   { id: 'preset-cordis', name: '@deepseek-ai/dsh-agent-preset', config: { id: 'cordis', order: 4, plugins: [] } },
 ]
 const skipped = []
-const merged = include.applyEntryPatches(base, patches, (msg, ...a) => {
+const patched = include.applyEntryPatches(base, patches, (msg, ...a) => {
   let i = 0
   skipped.push(msg.replace(/%C/g, () => JSON.stringify(a[i++])))
 })
+const merged = Array.isArray(patched) ? patched : patched.data
 if (skipped.length) {
   console.log(`  FAIL  有 patch 未匹配: ${skipped.join('; ')}`)
   process.exit(1)
@@ -82,7 +83,8 @@ console.log(`  OK    Loader 行 id 无冲突(${loaderIds.length} 行)`)
 // insert 语义确认:官方 patch 的 insert 是「追加」,重复应用必然追加两份。
 // 这不是幂等性缺陷 —— profile 加载时每个 patch 层只应用一次;此处只确认
 // 语义与官方一致(applyEntryPatches 源码:`if (insert) { ... data.push(...insert) }`)。
-const twice = include.applyEntryPatches(merged, patches, () => {})
+const twiceRes = include.applyEntryPatches(merged, patches, () => {})
+const twice = Array.isArray(twiceRes) ? twiceRes : twiceRes.data
 // 同样按 config.id 计数,不按 Loader 行 id(理由见 [D] 段)
 const jevCount = twice.filter((r) => r.name === '@deepseek-ai/dsh-agent-preset' && r.config?.id === 'jev').length
 if (jevCount !== 2) {

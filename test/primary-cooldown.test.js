@@ -45,6 +45,18 @@ const rateLimited = (retryAfter = '30') => ({
   text: async () => '{"error":{"type":"FreeUsageLimitError"}}',
 });
 
+// 2026-11-02 用户指令「去掉 opencode 只用 openrouter」后，生产常量变成**单通道**
+// （DEFAULT_ENDPOINT === FALLBACK_ENDPOINT === OpenRouter，且 client 只在
+//  `fallbackEndpoint !== primaryEndpoint` 时才挂备用通道 ⇒ 生产配置下没有备用通道）。
+// 本文件守的是**冷却 / 独立超时这套机制**，不该依赖生产常量有几条通道 ⇒
+// 显式注入一主一备两个端点与模型，机制照旧被完整覆盖（不删断言、不放宽）。
+const DUAL = {
+  endpoint: 'https://primary.test/v1/systemone',
+  model: 'jev-1.13-free',
+  fallbackEndpoint: 'https://fallback.test/v1/systemone',
+  fallbackModel: 'typesafe/jev-1.14',
+};
+
 test('parseRetryAfterMs:秒数 / HTTP-date / 垃圾值三种形态', () => {
   assert.equal(parseRetryAfterMs('30389'), 30_389_000);
   assert.equal(parseRetryAfterMs('1.5'), 1500);
@@ -61,7 +73,7 @@ test('主通道 429 ⇒ 记冷却,下一条决策不再打主通道(只打备用
   const stub = stubFetch(({ model }) => (model === 'jev-1.13-free' ? rateLimited('2') : ok('low')));
   try {
     const r1 = await queryJevReasoningEffort(`cooldown-probe-a-${Date.now()}`, {
-      apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, cooldownMs: 60_000,
+      ...DUAL, apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, cooldownMs: 60_000,
     });
     assert.equal(r1?.channel, 'fallback', '第一条：主通道 429 ⇒ 备用通道答');
     assert.equal(r1?.primarySkipped, false, '第一条必须真打过主通道');
@@ -70,7 +82,7 @@ test('主通道 429 ⇒ 记冷却,下一条决策不再打主通道(只打备用
 
     stub.calls.length = 0;
     const r2 = await queryJevReasoningEffort(`cooldown-probe-b-${Date.now()}`, {
-      apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, cooldownMs: 60_000,
+      ...DUAL, apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, cooldownMs: 60_000,
     });
     assert.equal(r2?.primarySkipped, true, '冷却期内必须标记 primarySkipped');
     assert.deepEqual(stub.calls.map((c) => c.model), ['typesafe/jev-1.14'],
@@ -89,7 +101,7 @@ test('冷却只由 429 触发:401/500 不冷却(配置错与临时故障不该�
       : ok('high')));
     try {
       const r = await queryJevReasoningEffort(`cooldown-${status}-${Date.now()}`, {
-        apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, cooldownMs: 60_000,
+        ...DUAL, apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, cooldownMs: 60_000,
       });
       assert.equal(r?.channel, 'fallback');
       assert.equal(getPrimaryCooldown().active, false, `HTTP ${status} 不该进冷却`);
@@ -105,11 +117,11 @@ test('ignoreCooldown:排障时可强制真打主通道', async () => {
   const stub = stubFetch(({ model }) => (model === 'jev-1.13-free' ? rateLimited('1') : ok('low')));
   try {
     await queryJevReasoningEffort(`ignore-a-${Date.now()}`, {
-      apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, cooldownMs: 60_000,
+      ...DUAL, apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, cooldownMs: 60_000,
     });
     stub.calls.length = 0;
     const r = await queryJevReasoningEffort(`ignore-b-${Date.now()}`, {
-      apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, cooldownMs: 60_000, ignoreCooldown: true,
+      ...DUAL, apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, cooldownMs: 60_000, ignoreCooldown: true,
     });
     assert.equal(r?.primarySkipped, false);
     assert.equal(stub.calls[0]?.model, 'jev-1.13-free', 'ignoreCooldown 必须真的打主通道');
@@ -148,13 +160,13 @@ test('fallbackTimeoutMs 覆盖真的作用在备用通道上(传 30ms ⇒ 备用
   });
   try {
     const fast = await queryJevReasoningEffort(`fb-timeout-fast-${Date.now()}`, {
-      apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, fallbackTimeoutMs: 30, cooldownMs: 1,
+      ...DUAL, apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, fallbackTimeoutMs: 30, cooldownMs: 1,
     });
     assert.equal(fast, null, '30ms 预算下备用通道必须超时 ⇒ 全通道失败返回 null');
 
     __resetPrimaryCooldown();
     const slow = await queryJevReasoningEffort(`fb-timeout-slow-${Date.now()}`, {
-      apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, fallbackTimeoutMs: 2000, cooldownMs: 1,
+      ...DUAL, apiKey: 'k', fallbackApiKey: 'fk', timeoutMs: 500, fallbackTimeoutMs: 2000, cooldownMs: 1,
     });
     assert.equal(slow?.tier, 'max', '放宽预算后同一条请求必须能拿到答案');
   } finally {
